@@ -24,10 +24,20 @@ networkx = ">=3.7,<4"
 check = { cmd = "python --version && quarto --version", description = "Check that the tools work" }
 # `reproduce` must rebuild every result from the raw data with one command.
 # The lessons replace this placeholder with real steps.
-reproduce = { cmd = "echo 'All steps done'", depends-on = ["download", "select-samples"], description = "Download the raw data and rebuild all results" }
 download = { cmd = "bash scripts/download.sh", description = "Download and verify reference files listed in metadata/sources.tsv (Greengenes2 classifier)" }
 fetch-agp = { cmd = "bash scripts/fetch_agp.sh", description = "Fetch and verify American Gut 16S table and metadata from Qiita via redbiom" }
 select-samples = { cmd = "python scripts/select_samples.py", depends-on = ["fetch-agp"], description = "Select the AGP stool cohort (consumers vs non-consumers)" }
+export-asvs = { cmd = "python scripts/export_asvs.py", depends-on = ["select-samples"], description = "Keep ASVs present in >=1% of cohort samples" }
+taxonomy = { cmd = "bash scripts/assign_taxonomy.sh", depends-on = ["export-asvs", "download"], description = "Assign Greengenes2 taxonomy with QIIME 2 (container)" }
+collapse-genus = { cmd = "python scripts/collapse_genus.py", depends-on = ["taxonomy"], description = "Sum ASVs into genera and filter by prevalence" }
+prepare-groups = { cmd = "python scripts/prepare_groups.py", depends-on = ["collapse-genus"], description = "Split genus table into balanced consumer / non-consumer tables" }
+sparcc = { cmd = "bash scripts/run_fastspar.sh consumer && bash scripts/run_fastspar.sh nonconsumer", depends-on = ["prepare-groups"], description = "SparCC correlations with bootstrap p-values (FastSpar)" }
+build-networks = { cmd = "python scripts/build_networks.py", depends-on = ["sparcc"], description = "Threshold correlations into networks" }
+topology = { cmd = "python scripts/topology.py", depends-on = ["build-networks"], description = "Hubs, modules and global network metrics" }
+compare-networks = { cmd = "python scripts/compare_networks.py", depends-on = ["topology"], description = "Edge overlap, hub/module similarity, differential edges" }
+plot-networks = { cmd = "python scripts/plot_networks.py", depends-on = ["topology"], description = "Side-by-side network figure" }
+reproduce = { cmd = "echo 'All steps done'", depends-on = ["compare-networks", "plot-networks"], description = "Download the raw data and rebuild all results" }
+robustness = { cmd = "python scripts/robustness.py", description = "HPC only (4-5 h): subsampling + permutation test; submit with sbatch scripts/robustness.sbatch" }
 
 [pypi-dependencies]
 redbiom = ">=0.3.9, <0.4"
