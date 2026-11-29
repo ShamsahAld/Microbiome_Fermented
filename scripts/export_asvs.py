@@ -12,7 +12,7 @@ import yaml
 
 cfg = yaml.safe_load(Path("config/config.yaml").read_text())
 
-groups = pd.read_csv("data/processed/agp_groups.tsv", sep="\t")
+groups = pd.read_csv("data/processed/agp_groups.tsv", sep="\t", dtype={"sample_id": str})
 table = biom.load_table("data/raw/agp/agp_16s.biom")
 table = table.filter(set(groups["sample_id"]), axis="sample", inplace=False)
 print(f"samples: {table.shape[1]}, ASVs: {table.shape[0]}")
