@@ -1,2 +1,2 @@
 name	url	md5	unpack	dest
-gg2_v4_classifier	https://data.qiime2.org/classifiers/sklearn-1.4.2/greengenes2/2024.09.backbone.v4.nb.sklearn-1.4.2.qza	<MD5>	none	data/raw/reference/gg2-2024.09-v4-classifier.qza
+gg2_v4_classifier	https://data.qiime2.org/classifiers/sklearn-1.4.2/greengenes2/2024.09.backbone.v4.nb.sklearn-1.4.2.qza	9e30e630a837723c2c51fd5e98daf453	none	data/raw/reference/gg2-2024.09-v4-classifier.qza
