@@ -1,11 +1,13 @@
-# data/raw
+# Raw data
 
-Raw data exactly as you received it.
+Downloaded by `pixi run download` and `pixi run fetch-agp`; never edited, made
+read-only, and not stored in Git.
 
-- **Never edit these files.** If something needs fixing, fix it in code and
-  write the result to `data/processed/`.
-- Get the files with a script (for example `pixi run download`), not by hand,
-  so anyone can get the same files.
-- Record where each file comes from and its checksum in `metadata/`.
-- The files are not committed to Git (see `.gitignore`); the download script
-  and the checksums are.
+| Path | Source | How it is checked |
+| --- | --- | --- |
+| `agp/agp_16s.biom` | redbiom, context `Deblur_2021.09-Illumina-16S-V4-150nt-ac8c0b`, IDs in `metadata/agp_cohort_ids.txt` | md5 of the table's data (sample IDs, ASV IDs, counts) in `metadata/agp_biom_data.md5`, because the file embeds its creation date |
+| `agp/agp_metadata.tsv` | same | columns and rows sorted after fetching, then md5 in `metadata/agp_checksums.md5` |
+| `agp/*.ambiguities` | same | md5 in `metadata/agp_checksums.md5` |
+| `reference/gg2-2024.09-v4-classifier.qza` | data.qiime2.org (Greengenes2 2024.09, sklearn 1.4.2) | md5 in `metadata/sources.tsv` |
+
+American Gut data are de-identified and in the public domain (McDonald et al. 2018).

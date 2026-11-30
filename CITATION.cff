@@ -1,13 +1,31 @@
 cff-version: 1.2.0
-message: "If you use this work, please cite it as below."
-title: "Microbiome Fermented"
-abstract: "Microbiome Network Analysis of Traditional Fermented Remedies"
+message: "If you use this code, please cite it as below."
+title: "Gut microbial co-occurrence networks of fermented-plant consumers"
 type: software
 authors:
-  - given-names: "Shamsah"
-    family-names: "Aldhanhani"
-    email: "shamsah.aldhanhani@mbzuai.ac.ae"
-repository-code: "https://github.com/ShamsahAld/microbiome-fermented"
+  - family-names: Aldhanhani
+    given-names: Shamsah
+    affiliation: "Mohamed bin Zayed University of Artificial Intelligence (MBZUAI)"
+repository-code: "https://github.com/ShamsahAld/Microbiome_Fermented"
 license: MIT
-version: 0.1.0
-date-released: "2026-11-09"
+keywords:
+  - microbiome
+  - co-occurrence networks
+  - fermented foods
+  - SparCC
+  - graphlets
+references:
+  - type: article
+    title: "Consumption of fermented foods is associated with systematic differences in the gut microbiome and metabolome"
+    authors:
+      - name: "Taylor, B. C. et al."
+    journal: mSystems
+    year: 2020
+    doi: 10.1128/mSystems.00901-19
+  - type: article
+    title: "American Gut: an open platform for citizen science microbiome research"
+    authors:
+      - name: "McDonald, D. et al."
+    journal: mSystems
+    year: 2018
+    doi: 10.1128/mSystems.00031-18
