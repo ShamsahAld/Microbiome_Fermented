@@ -34,3 +34,5 @@ __pycache__/
 Thumbs.db
 *.sif
 logs/
+reports/*.html
+reports/*_files/
