@@ -19,6 +19,7 @@ papermill = ">=2.6"   # Quarto needs it for report parameters (-P)
 biom-format = ">=2.1.18,<3"
 pyyaml = ">=6.0.3,<7"
 networkx = ">=3.7,<4"
+jupyter = ">=1.1.1,<2"
 
 [tasks]
 check = { cmd = "python --version && quarto --version", description = "Check that the tools work" }
@@ -38,7 +39,8 @@ compare-networks = { cmd = "python scripts/compare_networks.py", depends-on = ["
 plot-networks = { cmd = "python scripts/plot_networks.py", depends-on = ["topology"], description = "Side-by-side network figure" }
 robustness = { cmd = "python scripts/robustness.py", description = "HPC only (4-5 h): subsampling + permutation test; submit with sbatch scripts/robustness.sbatch" }
 graphlets = { cmd = "python scripts/graphlets.py", depends-on = ["build-networks"], description = "Graphlet degree vectors, graphlet counts and per-genus GDV similarity" }
-reproduce = { cmd = "echo 'All steps done'", depends-on = ["compare-networks", "plot-networks", "graphlets"], description = "Download the raw data and rebuild all results" }
+report = { cmd = "quarto render reports/report.qmd", depends-on = ["compare-networks", "plot-networks", "graphlets"], description = "Render the Quarto report (reports/report.html)" }
+reproduce = { cmd = "echo 'All steps done'", depends-on = ["report"], description = "Download the raw data and rebuild all results and the report" }
 
 [pypi-dependencies]
 redbiom = ">=0.3.9, <0.4"

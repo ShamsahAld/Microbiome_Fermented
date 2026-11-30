@@ -1,0 +1,209 @@
+---
+title: "Gut microbial co-occurrence networks of fermented-plant consumers"
+subtitle: "CBIO-7205 Project 48 · CBIO-7501 capstone"
+author: "Shamsah Aldhanhani"
+date: today
+format:
+  html:
+    toc: true
+    embed-resources: true
+execute:
+  echo: false
+  warning: false
+jupyter: python3
+---
+
+```{python}
+#| label: setup
+import importlib.metadata as md
+import subprocess
+from pathlib import Path
+
+import biom
+import numpy as np
+import pandas as pd
+import yaml
+
+ROOT = Path("..")
+cfg = yaml.safe_load((ROOT / "config/config.yaml").read_text())
+
+groups = pd.read_csv(ROOT / "data/processed/agp_groups.tsv", sep="\t", dtype={"sample_id": str})
+n = groups["group"].value_counts()
+raw = biom.load_table(str(ROOT / "data/raw/agp/agp_16s.biom"))
+asv = biom.load_table(str(ROOT / "data/processed/asv_table.biom"))
+tax = pd.read_csv(ROOT / "data/processed/taxonomy/taxonomy.tsv", sep="\t")
+genus = pd.read_csv(ROOT / "data/processed/genus_table.tsv", sep="\t",
+                    dtype={"sample_id": str}).set_index("sample_id")
+
+net = pd.read_csv(ROOT / "results/networks/summary.tsv", sep="\t").set_index("group")
+glob = pd.read_csv(ROOT / "results/topology/global.tsv", sep="\t").set_index("group")
+hubs = pd.read_csv(ROOT / "results/topology/hubs.tsv", sep="\t")
+comp = pd.read_csv(ROOT / "results/comparison/summary.tsv", sep="\t").set_index("metric")["value"]
+diff = pd.read_csv(ROOT / "results/comparison/differential_edges.tsv", sep="\t")
+gcounts = pd.read_csv(ROOT / "results/graphlets/graphlet_counts.tsv", sep="\t").set_index("graphlet")
+gsim = pd.read_csv(ROOT / "results/graphlets/gdv_similarity.tsv", sep="\t")
+
+rob_dir = ROOT / "results/robustness"
+rob_source = "this run"
+if not (rob_dir / "permutation.tsv").exists():
+    rob_dir, rob_source = ROOT / "reports/precomputed", "the saved HPC run (reports/precomputed)"
+perm = pd.read_csv(rob_dir / "permutation.tsv", sep="\t")
+sub = pd.read_csv(rob_dir / "subsample.tsv", sep="\t")
+psum = pd.read_csv(rob_dir / "permutation_summary.tsv", sep="\t").set_index("metric")
+
+n_genus_asvs = tax["Taxon"].str.contains(r"g__[^;\s]").sum()
+reads_kept_asv = asv.sum() / raw.sum()
+reads_kept_genus = genus.values.sum() / asv.sum()
+
+def bh(p):
+    p = np.asarray(p, float)
+    order = np.argsort(p)
+    ranked = p[order] * len(p) / np.arange(1, len(p) + 1)
+    adj = np.minimum.accumulate(ranked[::-1])[::-1]
+    out = np.empty_like(adj)
+    out[order] = np.minimum(adj, 1)
+    return out
+
+def p_vs(metric, value):
+    return ((perm[metric].abs() >= abs(psum.loc[metric, "consumer"] - value)).sum() + 1) / (len(perm) + 1)
+```
+
+## Question
+
+Do people who regularly eat fermented plants have a differently *wired* gut
+microbial community? We build genus-level co-occurrence networks for consumers
+and non-consumers, compare their structure, and test which differences are
+robust.
+
+## Data and cohort
+
+American Gut Project 16S rRNA V4 data (Qiita study 10317), fetched with redbiom
+(context `{python} raw.table_id if raw.table_id != "No Table ID" else "Deblur_2021.09-Illumina-16S-V4-150nt-ac8c0b"`).
+Stool samples were kept, one per person (most reads), with at least
+`{python} cfg["agp"]["min_reads"]` reads. Consumers ate fermented plants daily or
+3–5 times a week (**n = `{python} f"{n['consumer']:,}"`**); non-consumers never did
+(**n = `{python} f"{n['nonconsumer']:,}"`**). Intermediate answers were excluded.
+
+## Methods
+
+- **ASVs:** of `{python} f"{raw.shape[0]:,}"` ASVs, those present in at least
+  `{python} f"{cfg['asv']['min_prevalence']:.0%}"` of samples were kept
+  (`{python} f"{asv.shape[0]:,}"` ASVs, `{python} f"{reads_kept_asv:.1%}"` of reads).
+- **Taxonomy:** QIIME 2 2024.10 `classify-sklearn` with the Greengenes2 2024.09 V4
+  classifier; `{python} f"{n_genus_asvs:,}"` of `{python} f"{len(tax):,}"` ASVs were
+  assigned to a genus, the rest labelled by their deepest rank.
+- **Genera:** ASVs were summed per genus; genera in at least
+  `{python} f"{cfg['genus']['min_prevalence']:.0%}"` of samples were kept
+  (`{python} genus.shape[1]` genera, `{python} f"{reads_kept_genus:.1%}"` of reads).
+- **Networks:** non-consumers were randomly downsampled to the consumer group size.
+  SparCC (FastSpar, `{python} cfg["sparcc"]["iterations"]` iterations) with
+  `{python} cfg["sparcc"]["bootstraps"]` bootstraps for p-values; edges kept if
+  |r| ≥ `{python} cfg["sparcc"]["min_abs_corr"]` and p ≤ `{python} cfg["sparcc"]["max_pvalue"]`.
+- **Topology:** degree, betweenness, Louvain modules on positive edges, modularity,
+  clustering.
+- **Robustness:** the non-consumer network was rebuilt from
+  `{python} len(sub)` random subsets; a permutation test shuffled group labels
+  `{python} len(perm)` times (results from `{python} rob_source`).
+- **Comparison and graphlets:** edge overlap, hub and module similarity, differential
+  edges; graphlet degree vectors (2–4-node graphlets, 15 orbits) and per-genus GDV
+  similarity.
+
+## Results
+
+### The two networks
+
+```{python}
+#| label: tbl-networks
+#| tbl-cap: "Network summary. Modularity and clustering from the topology analysis."
+table = net[["connected_genera", "edges", "positive", "negative"]].join(
+    glob[["modularity", "clustering"]])
+table.index = ["Consumers", "Non-consumers"]
+table
+```
+
+![SparCC co-occurrence networks (main connected component) of consumers (left) and non-consumers (right). Grey edges positive, red dashed negative; colour = family, size = degree; both panels share one layout.](../results/figures/networks.png){#fig-networks fig-alt="Two network diagrams side by side. Both show a cluster of Lachnospiraceae genera at the top and an Oscillospiraceae and Ruminococcaceae cluster at the bottom. The non-consumer network has a denser bottom cluster with more red negative edges."}
+
+Both networks share a common core (@fig-networks): `{python} comp["edges_shared"]`
+edges are shared (Jaccard `{python} comp["edge_jaccard"]`), all with the same sign
+(`{python} comp["shared_edges_same_sign"]`), and the same genera are hubs
+(degree Spearman ρ = `{python} comp["degree_spearman_rho"]`).
+
+### Which differences are robust
+
+```{python}
+#| label: tbl-robustness
+#| tbl-cap: "Permutation test of consumer minus non-consumer differences, with Benjamini–Hochberg adjustment across the six metrics, and the p-value against each non-consumer subset."
+rob = psum[["consumer", "nonconsumer", "observed_diff", "p_value"]].copy()
+rob["p_FDR"] = bh(rob["p_value"])
+for m in ["edges", "negative", "modularity"]:
+    rob.loc[m, "p per subset"] = ", ".join(f"{p_vs(m, v):.3f}" for v in sub[m])
+rob.round(3)
+```
+
+```{python}
+mod_ps = [p_vs("modularity", v) for v in sub["modularity"]]
+neg_ps = [p_vs("negative", v) for v in sub["negative"]]
+```
+
+**Modularity was lower in consumers** (`{python} f"{psum.loc['modularity', 'consumer']:.3f}"`
+vs `{python} f"{sub['modularity'].min():.3f}"`–`{python} f"{sub['modularity'].max():.3f}"`),
+with p ≤ `{python} f"{max(mod_ps):.3f}"` against every non-consumer subset.
+Consumers also had **fewer negative edges**, significant in
+`{python} sum(p <= 0.05 for p in neg_ps)` of `{python} len(neg_ps)` subsets.
+Total edge count depended on which non-consumers were sampled and is not reported
+as a difference.
+
+### Where the networks differ
+
+```{python}
+#| label: tbl-hubs
+#| tbl-cap: "Top hubs per group (degree, betweenness)."
+hubs.groupby("group").head(5)[["group", "genus", "degree", "betweenness"]].round(3)
+```
+
+```{python}
+#| label: tbl-gdv
+#| tbl-cap: "Genera whose local wiring changed most between groups (lowest GDV similarity)."
+gsim.head(10).round(3)
+```
+
+Edges found in only one network: `{python} (diff.only_in == "consumer").sum()` in
+consumers, `{python} (diff.only_in == "nonconsumer").sum()` in non-consumers; these
+reflect differences in correlation strength around the threshold and are
+descriptive. Differential edges and GDV similarity agree: an anaerobe cluster
+(*Fenollaria*, *Finegoldia*, *Peptoniphilus*, *Anaerococcus*, *Ezakiella*) is more
+tightly connected in non-consumers, while Lachnospiraceae genera are more central
+in consumers. Median GDV similarity was `{python} f"{gsim.gdv_similarity.median():.2f}"`.
+
+```{python}
+#| label: tbl-graphlets
+#| tbl-cap: "Graphlet counts (descriptive)."
+gcounts
+```
+
+## Discussion and limitations
+
+Fermented-plant consumers had a less compartmentalized gut network with fewer
+negative associations, around a shared core of fibre-fermenting genera.
+
+- **Association, not causation:** a cross-sectional cohort; consumers may differ in
+  overall plant and fibre intake, which could drive the pattern.
+- **Diet measure:** self-reported frequency; American Gut asks only about fermented
+  *plants*, not dairy ferments such as kefir or laban.
+- **Co-occurrence is not interaction:** edges are correlations across people.
+- **Taxonomy:** 16S V4 resolves genera, not species; some genera are placeholders.
+- **Data source:** redbiom depends on the Qiita server; a fixed deposit (e.g. Zenodo)
+  would remove that dependency.
+
+## Software
+
+```{python}
+#| label: tbl-software
+#| tbl-cap: "Software versions used to render this report."
+pkgs = ["pandas", "numpy", "networkx", "biom-format", "scipy", "redbiom"]
+versions = {p: md.version(p) for p in pkgs}
+versions["fastspar"] = subprocess.run(["fastspar", "--version"], capture_output=True,
+                                      text=True).stdout.split("\n")[0].strip() or "installed"
+versions["QIIME 2 (container)"] = "quay.io/qiime2/amplicon:2024.10"
+pd.Series(versions, name="version").to_frame()
+```
