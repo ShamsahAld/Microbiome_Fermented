@@ -1,4 +1,5 @@
 """Graphlet analysis of the consumer and non-consumer networks.
+Graphlets are counted on positive (co-occurrence) edges only, because graphlet methods assume unsigned graphs; the negative networks are too small for graphlet analysis.
 
 Graphlets: small connected induced subgraphs with 2-4 nodes (9 shapes, 15 orbits).
 - GDV (graphlet degree vector): per genus, how often it touches each orbit.
@@ -72,7 +73,7 @@ groups = ["consumer", "nonconsumer"]
 tables = {}
 for group in groups:
     full = nx.read_graphml(f"results/networks/{group}.graphml")
-    g = full.subgraph([n for n in full if full.degree(n) > 0]).copy()
+    g = nx.Graph((u, v) for u, v, d in full.edges(data=True) if d["weight"] > 0)  # positive edges only
     tables[group] = gdv(g)
     tables[group].to_csv(out / f"{group}_gdv.tsv", sep="\t", index_label="genus")
 

@@ -101,11 +101,18 @@ Stool samples were kept, one per person (most reads), with at least
   |r| ≥ `{python} cfg["sparcc"]["min_abs_corr"]` and p ≤ `{python} cfg["sparcc"]["max_pvalue"]`.
 - **Topology:** degree, betweenness, Louvain modules on positive edges, modularity,
   clustering.
+- **Network representation:** edges are signed (positive = co-occurrence,
+  negative = co-exclusion). The figure shows both. Modules and modularity use
+  positive edges only; graphlet analysis uses positive edges only, because
+  graphlet methods assume unsigned graphs (the negative networks, with 7 and 15
+  edges, are too small to analyse on their own). Degree, betweenness and
+  clustering use all edges, ignoring sign. Negative edges are compared
+  separately as counts.
 - **Robustness:** the non-consumer network was rebuilt from
   `{python} len(sub)` random subsets; a permutation test shuffled group labels
   `{python} len(perm)` times (results from `{python} rob_source`).
 - **Comparison and graphlets:** edge overlap, hub and module similarity, differential
-  edges; graphlet degree vectors (2–4-node graphlets, 15 orbits) and per-genus GDV
+  edges; graphlet degree vectors on positive edges (2–4-node graphlets, 15 orbits) and per-genus GDV
   similarity.
 
 ## Results
@@ -171,13 +178,13 @@ Edges found in only one network: `{python} (diff.only_in == "consumer").sum()` i
 consumers, `{python} (diff.only_in == "nonconsumer").sum()` in non-consumers; these
 reflect differences in correlation strength around the threshold and are
 descriptive. Differential edges and GDV similarity agree: an anaerobe cluster
-(*Fenollaria*, *Finegoldia*, *Peptoniphilus*, *Anaerococcus*, *Ezakiella*) is more
+(*Fenollaria*, *Finegoldia*, *Peptoniphilus*, *Anaerococcus*, *PeH17*) is more
 tightly connected in non-consumers, while Lachnospiraceae genera are more central
 in consumers. Median GDV similarity was `{python} f"{gsim.gdv_similarity.median():.2f}"`.
 
 ```{python}
 #| label: tbl-graphlets
-#| tbl-cap: "Graphlet counts (descriptive)."
+#| tbl-cap: "Graphlet counts in the positive-edge networks (descriptive). Consumers have fewer edges but more stars, triangles-with-tail, diamonds and complete-4 graphlets: their co-occurrences form more interconnected structures."
 gcounts
 ```
 
