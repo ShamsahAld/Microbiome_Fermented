@@ -20,7 +20,7 @@ Full results, figures and limitations are in the report (`reports/report.html`).
 
 Requirements:
 - Linux (linux-64) and [Pixi](https://pixi.sh)
-- Singularity/Apptainer **or** Docker, to run the QIIME 2 container
+- Singularity/Apptainer **or** Docker (on macOS: Docker Desktop with at least 8 GB memory), to run the QIIME 2 and FastSpar containers
 - Internet access, ~16 GB RAM
 
 ```bash
@@ -32,8 +32,8 @@ pixi run reproduce
 
 `pixi run reproduce` downloads and verifies the data, runs every analysis step
 and renders `reports/report.html`. On a fresh machine it takes about 30 minutes
-(the American Gut fetch from Qiita is the slow part). The SparCC step (FastSpar)
-runs on Linux only.
+(the American Gut fetch from Qiita is the slow part). On macOS, the QIIME 2 and
+FastSpar steps run in Docker under emulation and take longer.
 
 The robustness analysis (`pixi run robustness`, subsampling + 200-permutation
 test) takes 4-5 hours and is run separately on an HPC

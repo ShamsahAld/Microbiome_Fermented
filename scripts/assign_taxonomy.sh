@@ -14,7 +14,7 @@ if command -v apptainer >/dev/null || command -v singularity >/dev/null; then
   [[ -f "$SIF" ]] || "$RUNNER" pull "$SIF" "docker://$IMAGE"
   qiime() { "$RUNNER" exec --writable-tmpfs "$SIF" qiime "$@"; }
 elif command -v docker >/dev/null; then
-  qiime() { docker run --rm -u "$(id -u):$(id -g)" -e HOME=/tmp \
+  qiime() { docker run --rm --platform linux/amd64 -u "$(id -u):$(id -g)" -e HOME=/tmp \
               -v "$PWD:/data" -w /data "$IMAGE" qiime "$@"; }
 else
   echo "QIIME 2 needs Singularity/Apptainer or Docker" >&2
