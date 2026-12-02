@@ -16,6 +16,23 @@ print(c['sparcc']['iterations'], c['sparcc']['bootstraps'], c['seed'])")
 
 mkdir -p "$OUT/boot_counts" "$OUT/boot_corr"
 
+# FastSpar exists for Linux only. Elsewhere (e.g. macOS), run it from the
+# Bioconda container with Docker.
+IMAGE="quay.io/biocontainers/fastspar:1.0.0--h1b620e3_6"
+if ! command -v fastspar >/dev/null; then
+  if command -v docker >/dev/null; then
+    echo "[$GROUP] FastSpar not installed here: using Docker image $IMAGE"
+    dock() { docker run --rm --platform linux/amd64 -u "$(id -u):$(id -g)" \
+               -v "$PWD:/data" -w /data "$IMAGE" "$@"; }
+    fastspar() { dock fastspar "$@"; }
+    fastspar_bootstrap() { dock fastspar_bootstrap "$@"; }
+    fastspar_pvalues() { dock fastspar_pvalues "$@"; }
+  else
+    echo "FastSpar needs Linux, or Docker on other systems" >&2
+    exit 1
+  fi
+fi
+
 echo "[$GROUP] correlations"
 fastspar --otu_table "$IN" --correlation "$OUT/correlation.tsv" \
   --covariance "$OUT/covariance.tsv" --iterations "$ITER" \
