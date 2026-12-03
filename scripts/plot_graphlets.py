@@ -12,6 +12,8 @@ other edges grey. In the rewired zoom only edges touching the rewired genera
 (filled dark) are drawn.
 """
 from itertools import combinations
+import math
+import re
 from pathlib import Path
 
 import matplotlib
@@ -54,7 +56,30 @@ def edge_roles(g):
 
 
 def label(n):
+    n = re.sub(r"_\d+$", "", n)  # drop Greengenes2 number suffixes (Blautia_A_141781)
     return n.replace("_unclassified", " (unclass.)")
+
+
+def packed_layout(g):
+    """Lay out each connected piece on its own and place the pieces side by side,
+    so a small separate cluster does not squash the rest into a dot."""
+    pieces = sorted(nx.connected_components(g), key=len, reverse=True)
+    pos, x, y, row_h = {}, 0.0, 0.0, 0.0
+    width = 2.2 * math.sqrt(len(pieces[0]))  # row width set by the biggest piece
+    for nodes in pieces:
+        r = math.sqrt(len(nodes))  # piece radius grows with its size
+        if x > 0 and x + 2 * r > width:
+            x, y, row_h = 0.0, y - row_h - 1.2, 0.0
+        sub = g.subgraph(nodes)
+        if len(nodes) == 1:
+            p = {next(iter(nodes)): (0.0, 0.0)}
+        else:
+            p = nx.spring_layout(sub, seed=seed, iterations=500, scale=r)
+        for n, (px, py) in p.items():
+            pos[n] = (x + r + px, y - r + py)
+        x += 2 * r + 1.2
+        row_h = max(row_h, 2 * r)
+    return pos
 
 
 graphs = {g: positive_graph(g) for g in GROUPS}
@@ -115,8 +140,10 @@ def zoom(nodes, filename, title, focus=None):
     for G in graphs.values():
         union.add_edges_from(e for e in G.subgraph(nodes).edges()
                              if focus is None or set(e) & focus)
-    pos = nx.spring_layout(union, seed=seed, weight=None, iterations=500, k=1.6 / len(nodes) ** 0.5)
-    fig, axes = plt.subplots(1, 2, figsize=(18, 8.5))
+    pos = packed_layout(union)
+    xs, ys = zip(*pos.values())
+    aspect = (max(ys) - min(ys) + 2) / (max(xs) - min(xs) + 2)
+    fig, axes = plt.subplots(1, 2, figsize=(20, min(14, max(7, 10 * aspect + 2))))
     for ax, (g, name) in zip(axes, GROUPS.items()):
         G = graphs[g].subgraph(nodes)
         if focus is not None:
@@ -128,13 +155,13 @@ def zoom(nodes, filename, title, focus=None):
             es = [e for e in G.edges() if r[frozenset(e)] == kind]
             nx.draw_networkx_edges(G, pos, edgelist=es, ax=ax, edge_color=colour, width=width)
         missing = [n for n in nodes if n not in G]  # genus without positive edges here
-        nx.draw_networkx_nodes(union, pos, nodelist=missing, ax=ax, node_size=260,
+        nx.draw_networkx_nodes(union, pos, nodelist=missing, ax=ax, node_size=120,
                                node_color=BG, edgecolors=GREY, linewidths=1.2)
-        nx.draw_networkx_nodes(G, pos, ax=ax, node_size=[120 + 60 * G.degree(n) for n in G],
+        nx.draw_networkx_nodes(G, pos, ax=ax, node_size=[70 + 22 * G.degree(n) for n in G],
                                node_color=[DARK if focus and n in focus else BG for n in G],
                                edgecolors=DARK, linewidths=1.6)
         for n, (px, py) in pos.items():
-            ax.text(px, py - 0.09, label(n), ha="center", va="top", fontsize=11,
+            ax.text(px, py - 0.28, label(n), ha="center", va="top", fontsize=10,
                     color=DARK if n in G else GREY,
                     fontweight="bold" if focus and n in focus else "normal",
                     zorder=1.5, bbox=dict(facecolor="white", edgecolor="none", alpha=0.75, pad=0.5))
