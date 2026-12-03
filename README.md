@@ -19,9 +19,14 @@ Full results, figures and limitations are in the report (`reports/report.html`).
 ## How to reproduce
 
 Requirements:
-- Linux (linux-64) and [Pixi](https://pixi.sh)
-- Singularity/Apptainer **or** Docker (on macOS: Docker Desktop with at least 8 GB memory), to run the QIIME 2 and FastSpar containers
-- Internet access, ~16 GB RAM
+- [Pixi](https://pixi.sh) on Linux (linux-64) or macOS (Intel or Apple silicon).
+  Windows: use WSL2.
+- Singularity/Apptainer, Docker or Podman, **running**, for the QIIME 2 step
+  (and FastSpar on macOS). On macOS, start Docker Desktop before you begin.
+- At least 8 GB of memory for the taxonomy step (on macOS, give Docker Desktop
+  at least 8 GB under Settings → Resources).
+- About 30 GB of free disk (data, environment and container images) and
+  internet access.
 
 ```bash
 git clone https://github.com/ShamsahAld/Microbiome_Fermented.git
@@ -39,6 +44,48 @@ The robustness analysis (`pixi run robustness`, subsampling + 200-permutation
 test) takes 4-5 hours and is run separately on an HPC
 (`sbatch scripts/robustness.sbatch`). Its output tables are saved in
 `reports/precomputed/`, which the report uses when the job has not been run.
+
+## Software and container
+
+Every tool except QIIME 2 comes from the Pixi environment (`pixi.toml`,
+`pixi.lock`). QIIME 2 2024.10 is not installable through Pixi on all listed
+platforms, so `scripts/assign_taxonomy.sh` runs its official image
+(`quay.io/qiime2/amplicon:2024.10`) with Singularity/Apptainer or Docker.
+On macOS, FastSpar (Linux-only in Bioconda) runs from
+`quay.io/biocontainers/fastspar:1.0.0--h1b620e3_6` the same way.
+
+The whole Pixi environment is also available as one container image, built
+from `pixi.lock` with `containers/Dockerfile`:
+
+- Image: `ghcr.io/shamsahald/microbiome-fermented:1.0.0` (linux/amd64)
+- Digest: `sha256:944edd4e5303bb436bf10ee1cd4fdbf9db40e2a4cdd2a46d32ad2cdc2235f474`
+
+Build it yourself from the project folder:
+
+```bash
+docker build --platform linux/amd64 -f containers/Dockerfile \
+  --build-arg ENV_NAME=default -t microbiome-fermented:1.0.0 .
+```
+
+Run a pipeline step in it. The image holds the software only, so the project
+folder is mounted at `/work`:
+
+```bash
+docker run --rm -v "$PWD":/work -w /work \
+  ghcr.io/shamsahald/microbiome-fermented:1.0.0 python scripts/select_samples.py
+```
+
+On an HPC with Apptainer/Singularity:
+
+```bash
+apptainer build containers/microbiome-fermented.sif \
+  docker://ghcr.io/shamsahald/microbiome-fermented@sha256:944edd4e5303bb436bf10ee1cd4fdbf9db40e2a4cdd2a46d32ad2cdc2235f474
+apptainer exec containers/microbiome-fermented.sif python scripts/select_samples.py
+```
+
+Check: in the image, `select_samples.py` selects the same cohort (2,368
+consumers, 6,642 non-consumers) and writes a byte-identical
+`metadata/agp_cohort_ids.txt`.
 
 ## Pipeline
 

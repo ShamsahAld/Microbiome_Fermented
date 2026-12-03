@@ -1,13 +1,14 @@
 # Apptainer image of this project, made from the Docker image (lesson 08).
-# Build on Linux (or WSL2, or the cluster) after pushing the Docker image:
-#   apptainer build containers/PROJECT.sif containers/apptainer.def
-# Or straight from a local Docker image, without this file:
-#   apptainer build containers/PROJECT.sif docker-daemon://PROJECT:0.1.0
+# Build on Linux (or WSL2, or the cluster):
+#   apptainer build containers/microbiome-fermented.sif containers/apptainer.def
+# Or straight from the registry, without this file:
+#   apptainer build containers/microbiome-fermented.sif docker://ghcr.io/shamsahald/microbiome-fermented:1.0.0
 Bootstrap: docker
-From: ghcr.io/ShamsahAld/microbiome-fermented:0.1.0
+From: ghcr.io/shamsahald/microbiome-fermented@sha256:944edd4e5303bb436bf10ee1cd4fdbf9db40e2a4cdd2a46d32ad2cdc2235f474
 
 %runscript
     exec /entrypoint.sh "$@"
 
 %labels
     Project microbiome-fermented
+    Version 1.0.0
