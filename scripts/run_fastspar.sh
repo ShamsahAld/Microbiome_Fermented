@@ -21,6 +21,10 @@ mkdir -p "$OUT/boot_counts" "$OUT/boot_corr"
 IMAGE="quay.io/biocontainers/fastspar:1.0.0--h1b620e3_6"
 if ! command -v fastspar >/dev/null; then
   if command -v docker >/dev/null; then
+    docker info >/dev/null 2>&1 || {
+      echo "Docker is installed but not running: start Docker Desktop and try again" >&2
+      exit 1
+    }
     echo "[$GROUP] FastSpar not installed here: using Docker image $IMAGE"
     dock() { docker run --rm --platform linux/amd64 -u "$(id -u):$(id -g)" \
                -v "$PWD:/data" -w /data "$IMAGE" "$@"; }

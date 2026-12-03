@@ -2,11 +2,11 @@
 # Pixi records the exact versions it installed in pixi.lock (commit both).
 [workspace]
 name = "microbiome-fermented"
-description = "Microbiome Network Analysis of Traditional Fermented Remedies"
+description = "Co-occurrence networks of the gut microbiome in fermented-plant consumers and non-consumers (American Gut Project)"
 authors = ["Shamsah Aldhanhani <shamsah.aldhanhani@mbzuai.ac.ae>"]
 channels = ["conda-forge", "bioconda"]
 platforms = ["linux-64", "osx-arm64", "osx-64"]
-version = "0.1.0"
+version = "1.0.0"
 
 [dependencies]
 python = "3.13.*"
