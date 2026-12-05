@@ -5,7 +5,7 @@ microbial community? This project builds genus-level co-occurrence networks
 for fermented-plant consumers and non-consumers in the American Gut Project,
 compares their structure, and tests which differences are robust.
 
-CBIO-7205 Project 48 and CBIO-7501 capstone, MBZUAI, Fall 2026.
+CBIO-7205 Project 48, MBZUAI, Fall 2026.
 Author: Shamsah Aldhanhani.
 
 ## Main result
