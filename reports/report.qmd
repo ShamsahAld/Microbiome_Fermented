@@ -100,11 +100,15 @@ Stool samples were kept, one per person (most reads), with at least
   `{python} cfg["sparcc"]["bootstraps"]` bootstraps for p-values; edges kept if
   |r| ≥ `{python} cfg["sparcc"]["min_abs_corr"]` and p ≤ `{python} cfg["sparcc"]["max_pvalue"]`.
 - **Topology:** degree, betweenness, Louvain modules on positive edges, modularity,
-  clustering.
+  clustering. Louvain uses the seed from `config/config.yaml`; Python's string
+  hashing is also fixed (`PYTHONHASHSEED=0`, set in `pixi.toml`), because without
+  it the order in which genera are processed changes between runs and Louvain can
+  return slightly different modules even with a fixed seed.
 - **Network representation:** edges are signed (positive = co-occurrence,
   negative = co-exclusion). The figure shows both. Modules and modularity use
   positive edges only; graphlet analysis uses positive edges only, because
-  graphlet methods assume unsigned graphs (the negative networks, with 7 and 15
+  graphlet methods assume unsigned graphs (the negative networks, with
+  `{python} net.loc["consumer", "negative"]` and `{python} net.loc["nonconsumer", "negative"]`
   edges, are too small to analyse on their own). Degree, betweenness and
   clustering use all edges, ignoring sign. Negative edges are compared
   separately as counts.
@@ -188,10 +192,31 @@ in consumers. Median GDV similarity was `{python} f"{gsim.gdv_similarity.median(
 gcounts
 ```
 
+```{python}
+per_edge = gcounts.drop(index="G0 edge") / gcounts.loc["G0 edge"]
+more_in_consumers = (per_edge["consumer"] > per_edge["nonconsumer"]).sum()
+```
+
+Per positive edge, consumers had more of `{python} more_in_consumers` of the
+`{python} len(per_edge)` graphlet types (@fig-graphlet-counts): each co-occurrence
+in consumers sits in more interconnected local shapes.
+
+![Graphlets per positive edge in consumers and non-consumers (log scale), with each graphlet drawn above its bars. Counts are divided by each network's number of positive edges, so the two networks are comparable.](../results/figures/graphlet_counts.png){#fig-graphlet-counts fig-alt="Grouped bar chart of eight graphlet types, from a three-node path to a complete four-node graph. For every type, the orange consumer bar is higher than the teal non-consumer bar."}
+
+The genera whose wiring changed most are shown in @fig-graphlet-rewired. The
+anaerobe cluster forms only triangles in consumers but closes into 4-cliques in
+non-consumers. A dense block that is cut off from the rest of the network is what
+raises modularity, so this cluster is one concrete part of why non-consumers
+score as more modular.
+
+![The six genera with the lowest GDV similarity (filled) and their partners, positive edges only. Each genus has the same position in both panels; red edges belong to a 4-clique and gold edges to a triangle in the whole network.](../results/figures/graphlet_rewired.png){#fig-graphlet-rewired fig-alt="Two network panels side by side, consumers left and non-consumers right. In consumers the anaerobe genera Peptoniphilus, Fenollaria, Finegoldia and Corynebacterium are joined by a few triangle edges; in non-consumers the same genera form a dense block of 4-clique edges. Smaller groups around PeH17 and Ruminococcus B are also shown."}
+
 ## Discussion and limitations
 
 Fermented-plant consumers had a less compartmentalized gut network with fewer
-negative associations, around a shared core of fibre-fermenting genera.
+negative associations, around a shared core of fibre-fermenting genera. Locally,
+their co-occurrences formed more interconnected shapes per edge, while in
+non-consumers an anaerobe cluster formed a tight, separate block.
 
 - **Association, not causation:** a cross-sectional cohort; consumers may differ in
   overall plant and fibre intake, which could drive the pattern.
