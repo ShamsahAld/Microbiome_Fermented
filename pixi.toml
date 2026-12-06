@@ -54,3 +54,7 @@ coreutils = ">=9.12,<10"
 
 [target.osx-64.dependencies]
 coreutils = ">=9.12,<10"
+
+# Fix Python string hashing so Louvain modules are identical on every run
+[activation.env]
+PYTHONHASHSEED = "0"
