@@ -19,3 +19,5 @@
 - Graphlets (2-4 nodes, 15 orbits): GDV per genus and GDV similarity (Milenkovic & Przulj 2008) between networks. Median similarity 0.85 (shared core). Lowest similarity: the Peptoniphilaceae-type anaerobe cluster (Fenollaria, Finegoldia, Peptoniphilus_A, Anaerococcus, Ezakiella), more connected in non-consumers; Lachnospiraceae_unclassified and Brotaphodocola more connected in consumers. Consistent with the differential-edge analysis. Graphlet counts reported descriptively (no test).
 - Graphlets recomputed on positive edges only (postdoc advice: graphlet methods assume unsigned graphs; positive and negative interactions should be analysed separately). Negative networks (7 and 15 edges) are too small for graphlets.
 - Platforms: linux-64 (HPC, GitHub) and macOS (osx-arm64, osx-64; FastSpar and QIIME 2 run via Docker). win-64 removed because the pipeline uses bash scripts.
+
+- Python hash randomisation made Louvain modules vary between runs despite a fixed seed; fixed with PYTHONHASHSEED=0 in pixi.toml, and robustness was rerun with it (reports/precomputed).
