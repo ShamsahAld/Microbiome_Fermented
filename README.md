@@ -1,6 +1,6 @@
 # Fermented-food microbiome networks
 
-[![DOI](https://zenodo.org/badge/DOI/10.5281/zenodo.24913663.svg)](https://doi.org/10.5281/zenodo.24913663)
+[![DOI](https://zenodo.org/badge/DOI/10.5281/zenodo.24915310.svg)](https://doi.org/10.5281/zenodo.24915310)
 
 Do people who regularly eat fermented plants have a differently *wired* gut
 microbial community? This project builds genus-level co-occurrence networks
