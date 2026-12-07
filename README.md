@@ -1,5 +1,7 @@
 # Fermented-food microbiome networks
 
+[![DOI](https://zenodo.org/badge/DOI/10.5281/zenodo.24913663.svg)](https://doi.org/10.5281/zenodo.24913663)
+
 Do people who regularly eat fermented plants have a differently *wired* gut
 microbial community? This project builds genus-level co-occurrence networks
 for fermented-plant consumers and non-consumers in the American Gut Project,
