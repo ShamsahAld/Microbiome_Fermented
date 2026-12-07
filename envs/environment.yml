@@ -1,0 +1,23 @@
+name: default
+channels:
+- conda-forge
+- bioconda
+- nodefaults
+dependencies:
+- python 3.13.*
+- quarto >=1.9
+- jupyterlab >=4
+- ipykernel >=7
+- pandas >=2
+- matplotlib >=3.9
+- papermill >=2.6
+- biom-format >=2.1.18,<3
+- pyyaml >=6.0.3,<7
+- networkx >=3.7,<4
+- jupyter >=1.1.1,<2
+- fastspar >=1.0.0,<2
+- pip
+- pip:
+  - redbiom>=0.3.9, <0.4
+variables:
+  PYTHONHASHSEED: '0'
